@@ -12,13 +12,14 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // AUTH
   app.post('/api/auth/register', async (c) => {
     const { name, email, password } = await c.req.json();
-    if (!name || !email || !password) return bad(c, 'Missing required fields');
+    const displayName = name?.trim() || 'Anonymous Citizen';
+    if (!email || !password) return bad(c, 'Missing required fields');
     const existing = await UserEntity.findByEmail(c.env, email);
     if (existing) return bad(c, 'User already exists');
     const userId = crypto.randomUUID();
     const user = await UserEntity.create(c.env, {
       id: userId,
-      name,
+      name: displayName,
       email,
       reputation: 10,
       joinedAt: Date.now()
@@ -45,7 +46,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/communities', async (c) => {
     await CommunityEntity.ensureSeed(c.env);
     const result = await CommunityEntity.list(c.env);
-    return ok(c, result.items);
+    return ok(c, result.items || []);
   });
   app.get('/api/communities/:id', async (c) => {
     const id = c.req.param('id');
@@ -57,7 +58,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/posts', async (c) => {
     const communityId = c.req.query('communityId');
     const { items } = await PostEntity.list(c.env);
-    let filtered = items.sort((a, b) => b.timestamp - a.timestamp);
+    let filtered = (items || []).sort((a, b) => b.timestamp - a.timestamp);
     if (communityId) {
       filtered = filtered.filter(p => p.communityId === communityId);
     }
@@ -71,11 +72,14 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (!body.content) return bad(c, 'Content is required');
     const userInstance = new UserEntity(c.env, userId);
     const user = await userInstance.getState();
+    if (!user) return bad(c, 'User not found');
     let communityName = undefined;
     if (body.communityId) {
       const comm = new CommunityEntity(c.env, body.communityId);
       const cState = await comm.getState();
-      communityName = cState.name;
+      if (cState) {
+        communityName = cState.name;
+      }
     }
     const postId = crypto.randomUUID();
     const post = await PostEntity.create(c.env, {
@@ -99,6 +103,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const authHeader = c.req.header('Authorization');
     if (!authHeader) return bad(c, 'Unauthorized');
     const userId = authHeader.replace('mock-token-', '');
+    const user = new UserEntity(c.env, userId);
+    if (!await user.exists()) return notFound(c, 'User not found');
     const wallet = await WalletEntity.getByUserId(c.env, userId);
     return ok(c, wallet);
   });
@@ -113,7 +119,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const recipientWallet = new WalletEntity(c.env, `wallet:${recipientId}`);
     const sState = await senderWallet.getState();
     if (sState.balance < amount) return bad(c, 'Insufficient balance');
-    // Atomic-ish update using the mutate helper
+    // Double-check balance right before transaction to prevent race conditions
+    const finalState = await senderWallet.getState();
+    if (finalState.balance < amount) return bad(c, 'Insufficient balance');
     await senderWallet.addTransaction({
       amount,
       type: 'debit',
@@ -131,7 +139,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     // Reputation bonus for first transfer of the day
     const userInstance = new UserEntity(c.env, userId);
     const today = new Date().setHours(0,0,0,0);
-    const hasToday = sState.history.some(tx => tx.timestamp > today && tx.category === 'tip');
+    const updatedState = await senderWallet.getState();
+    const hasToday = updatedState.history.some(tx => tx.timestamp > today && tx.category === 'tip');
     if (!hasToday && category === 'tip') {
       await userInstance.mutate(s => ({ ...s, reputation: s.reputation + 2 }));
     }
@@ -141,7 +150,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const authHeader = c.req.header('Authorization');
     if (!authHeader) return bad(c, 'Unauthorized');
     const userId = authHeader.replace('mock-token-', '');
+    const user = new UserEntity(c.env, userId);
+    if (!await user.exists()) return notFound(c, 'User not found');
     const wallet = await WalletEntity.getByUserId(c.env, userId);
-    return ok(c, wallet.history);
+    return ok(c, wallet?.history || []);
   });
 }

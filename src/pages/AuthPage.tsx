@@ -14,7 +14,7 @@ import { api } from '@/lib/api-client';
 import type { AuthResponse } from '@shared/types';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 const authSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters").optional(),
+  name: z.string().optional(),
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });

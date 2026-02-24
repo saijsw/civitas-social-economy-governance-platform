@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { ChevronRight, Shield, Globe, Wallet } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { Toaster } from '@/components/ui/sonner';
+
 export function HomePage() {
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
@@ -113,7 +113,6 @@ export function HomePage() {
           </div>
         </div>
       </footer>
-      <Toaster richColors closeButton />
     </div>
   );
 }

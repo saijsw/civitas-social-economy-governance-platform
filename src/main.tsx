@@ -20,6 +20,7 @@ import { CommunityHubPage } from '@/pages/CommunityHubPage';
 import { WalletPage } from '@/pages/WalletPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { Toaster } from '@/components/ui/sonner';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -73,9 +74,10 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <ErrorBoundary>
-        <RouterProvider router={router} />
-      </ErrorBoundary>
+        <ErrorBoundary>
+          <RouterProvider router={router} />
+          <Toaster richColors closeButton />
+        </ErrorBoundary>
     </QueryClientProvider>
   </StrictMode>,
 )

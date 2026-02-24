@@ -1,6 +1,6 @@
 # Cloudflare Workers Chat Demo
 
-[![Deploy to Cloudflare Workers]([cloudflarebutton])](https://deploy.workers.cloudflare.com/?url=${repositoryUrl})
+[![Deploy to Cloudflare Workers]([![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/saijsw/civitas-social-economy-governance-platform))](https://deploy.workers.cloudflare.com/?url=${repositoryUrl})
 
 A full-stack real-time chat application built with Cloudflare Workers, Durable Objects, and React. Demonstrates scalable entity storage (Users, Chats, Messages) using a single shared Global Durable Object with indexes for efficient listing and CRUD operations.
 
@@ -95,7 +95,7 @@ Frontend demonstrates full CRUD via TanStack Query mutations and infinite querie
    - Assets served as SPA fallback
    - Durable Objects auto-migrate
 
-[![Deploy to Cloudflare Workers]([cloudflarebutton])](https://deploy.workers.cloudflare.com/?url=${repositoryUrl})
+[![Deploy to Cloudflare Workers]([![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/saijsw/civitas-social-economy-governance-platform))](https://deploy.workers.cloudflare.com/?url=${repositoryUrl})
 
 **Note**: Set up Cloudflare account and login via `npx wrangler login` before deploying.
 

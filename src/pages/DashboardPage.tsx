@@ -1,20 +1,23 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import type { UserProfile, Wallet } from '@shared/types';
+import type { UserProfile, Wallet, Transaction } from '@shared/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
-  TrendingUp, 
-  ShieldCheck, 
-  Coins, 
-  ArrowUpRight, 
-  ArrowDownLeft,
+import {
+  TrendingUp,
+  ShieldCheck,
+  Coins,
+  ArrowUpRight,
   Activity,
-  Award
+  Award,
+  Bell,
+  MessageSquare,
+  Gift
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
 export function DashboardPage() {
   const auth = JSON.parse(localStorage.getItem('civitas_auth') || '{}');
   const { data: profile } = useQuery({
@@ -26,20 +29,31 @@ export function DashboardPage() {
   });
   const { data: wallet } = useQuery({
     queryKey: ['wallet'],
-    queryFn: () => api<Wallet>('/api/wallet/me', {
+    queryFn: () => api<Wallet & { history: Transaction[] }>('/api/wallet/me', {
       headers: { 'Authorization': auth.token }
     }),
     enabled: !!auth.token
   });
+  const repBreakdown = {
+    social: Math.floor((profile?.reputation || 0) * 0.4),
+    governance: Math.floor((profile?.reputation || 0) * 0.35),
+    economic: Math.floor((profile?.reputation || 0) * 0.25)
+  };
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="py-8 md:py-10 lg:py-12">
-        <header className="mb-10">
-          <h1 className="text-3xl font-bold tracking-tight mb-2">Welcome back, {profile?.name || 'Citizen'}</h1>
-          <p className="text-muted-foreground">Here's what's happening in your network today.</p>
+        <header className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight mb-2">Welcome back, {profile?.name || 'Citizen'}</h1>
+            <p className="text-muted-foreground">Your social and economic standing is growing.</p>
+          </div>
+          <Button asChild className="rounded-full gap-2">
+            <Link to="/app/feed">
+              <MessageSquare className="w-4 h-4" /> Start Discussion
+            </Link>
+          </Button>
         </header>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-          {/* Reputation Card */}
           <Card className="overflow-hidden border-primary/20 bg-primary/[0.02]">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
@@ -48,20 +62,19 @@ export function DashboardPage() {
               </div>
               <div className="flex items-baseline gap-2 pt-2">
                 <span className="text-4xl font-bold">{profile?.reputation || 0}</span>
-                <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">TIER 1</Badge>
+                <Badge variant="secondary" className="bg-primary/10 text-primary border-none text-[10px]">CITIZEN</Badge>
               </div>
             </CardHeader>
             <CardContent>
               <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-muted-foreground">Next Tier: 50 REP</span>
-                  <span className="font-medium">{(profile?.reputation || 0) / 50 * 100}%</span>
+                  <span className="text-muted-foreground">Next Tier: 100 REP</span>
+                  <span className="font-medium">{Math.min(100, (profile?.reputation || 0))}%</span>
                 </div>
-                <Progress value={(profile?.reputation || 0) / 50 * 100} className="h-1.5" />
+                <Progress value={Math.min(100, (profile?.reputation || 0))} className="h-1.5" />
               </div>
             </CardContent>
           </Card>
-          {/* Wallet Balance Card */}
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
@@ -75,30 +88,28 @@ export function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-4 mt-4">
-                <Button size="sm" className="flex-1 gap-2 rounded-full h-9">
-                  <ArrowUpRight className="w-4 h-4" /> Transfer
-                </Button>
-                <Button variant="outline" size="sm" className="flex-1 gap-2 rounded-full h-9">
-                  History
+                <Button asChild size="sm" className="flex-1 gap-2 rounded-full h-9">
+                  <Link to="/app/wallet">
+                    <ArrowUpRight className="w-4 h-4" /> Economic Hub
+                  </Link>
                 </Button>
               </div>
             </CardContent>
           </Card>
-          {/* Activity Status Card */}
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Network Status</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Network Rank</CardTitle>
                 <Activity className="w-5 h-5 text-emerald-500" />
               </div>
               <div className="flex items-baseline gap-2 pt-2">
-                <span className="text-4xl font-bold">Active</span>
+                <span className="text-4xl font-bold">Top 15%</span>
               </div>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground mt-4 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-emerald-500" />
-                You're in the top 20% of contributors this week.
+                +2% increase in influence this week.
               </p>
             </CardContent>
           </Card>
@@ -106,61 +117,90 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <h2 className="text-xl font-bold flex items-center gap-2">
+              <Award className="w-5 h-5 text-primary" />
+              Reputation Breakdown
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Card className="bg-muted/30 border-none">
+                <CardContent className="pt-6">
+                  <div className="text-xs text-muted-foreground uppercase mb-1">Social</div>
+                  <div className="text-2xl font-bold">{repBreakdown.social} REP</div>
+                  <div className="text-[10px] mt-2 opacity-70">From posts & likes</div>
+                </CardContent>
+              </Card>
+              <Card className="bg-muted/30 border-none">
+                <CardContent className="pt-6">
+                  <div className="text-xs text-muted-foreground uppercase mb-1">Governance</div>
+                  <div className="text-2xl font-bold">{repBreakdown.governance} REP</div>
+                  <div className="text-[10px] mt-2 opacity-70">From voting on proposals</div>
+                </CardContent>
+              </Card>
+              <Card className="bg-muted/30 border-none">
+                <CardContent className="pt-6">
+                  <div className="text-xs text-muted-foreground uppercase mb-1">Economic</div>
+                  <div className="text-2xl font-bold">{repBreakdown.economic} REP</div>
+                  <div className="text-[10px] mt-2 opacity-70">From tipping & treasury</div>
+                </CardContent>
+              </Card>
+            </div>
+            <h2 className="text-xl font-bold flex items-center gap-2 pt-4">
               <Activity className="w-5 h-5 text-primary" />
-              Recent Activity
+              Recent Economic Activity
             </h2>
             <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <Card key={i} className="group hover:border-primary/30 transition-colors">
+              {wallet?.history.slice(0, 5).map((tx) => (
+                <Card key={tx.id} className="group hover:border-primary/30 transition-colors">
                   <CardContent className="p-6">
                     <div className="flex items-start gap-4">
                       <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                        <Award className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                        {tx.category === 'tip' ? <Gift className="w-5 h-5 text-pink-500" /> : <Award className="w-5 h-5 text-amber-500" />}
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
-                          <h4 className="font-bold">Governance Reward</h4>
-                          <span className="text-xs text-muted-foreground">2h ago</span>
+                          <h4 className="font-bold">{tx.category === 'tip' ? 'Community Tipping' : 'Reputation Reward'}</h4>
+                          <span className="text-xs text-muted-foreground">Recent</span>
                         </div>
                         <p className="text-sm text-muted-foreground mb-3">
-                          You received +5 Reputation for voting on Proposal #218: Community Treasury Allocation.
+                          {tx.description}
                         </p>
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="text-[10px] h-5">Governance</Badge>
-                          <span className="text-[10px] text-primary font-bold">+5 REP</span>
+                          <Badge variant="outline" className="text-[10px] h-5 capitalize">{tx.category}</Badge>
+                          <span className={`text-[10px] font-bold ${tx.type === 'credit' ? 'text-emerald-500' : 'text-foreground'}`}>
+                            {tx.type === 'credit' ? '+' : '-'}{tx.amount} CIV
+                          </span>
                         </div>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
               ))}
-              <Button variant="ghost" className="w-full text-muted-foreground hover:text-primary">View all activity</Button>
+              <Button variant="ghost" asChild className="w-full text-muted-foreground hover:text-primary">
+                <Link to="/app/wallet">View all transactions</Link>
+              </Button>
             </div>
           </div>
           <div className="space-y-6">
-            <h2 className="text-xl font-bold">Featured Communities</h2>
-            <div className="space-y-4">
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <Bell className="w-5 h-5 text-primary" />
+              Civitas Alerts
+            </h2>
+            <div className="space-y-3">
               {[
-                { name: "Urban Planning", members: "2.4k", active: true },
-                { name: "Tech Sovereignty", members: "1.8k", active: false },
-                { name: "Green Energy", members: "950", active: true }
-              ].map((c, i) => (
-                <Card key={i} className="hover:bg-accent/50 transition-colors cursor-pointer">
-                  <CardContent className="p-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center font-bold text-primary">
-                        {c.name[0]}
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold">{c.name}</h4>
-                        <p className="text-xs text-muted-foreground">{c.members} citizens</p>
-                      </div>
-                    </div>
-                    {c.active && <div className="w-2 h-2 rounded-full bg-emerald-500" />}
-                  </CardContent>
-                </Card>
+                { title: "Governance Proposal #219", msg: "New funding request for Urban Planning community.", time: "1h ago", icon: ShieldCheck },
+                { title: "Reputation Boost", msg: "You earned +2 REP for your first tip of the day!", time: "2h ago", icon: Award },
+                { title: "Market Update", msg: "CIV liquidity has increased by 5% this cycle.", time: "1d ago", icon: TrendingUp }
+              ].map((alert, i) => (
+                <div key={i} className="flex gap-4 p-4 rounded-2xl bg-muted/20 border border-border/50">
+                  <div className="mt-1">
+                    <alert.icon className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <h5 className="text-sm font-bold">{alert.title}</h5>
+                    <p className="text-xs text-muted-foreground mt-1">{alert.msg}</p>
+                    <span className="text-[10px] text-muted-foreground/60 mt-2 block">{alert.time}</span>
+                  </div>
+                </div>
               ))}
-              <Button className="w-full rounded-full">Discover More</Button>
             </div>
           </div>
         </div>

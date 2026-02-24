@@ -91,16 +91,57 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       commentsCount: 0,
       timestamp: Date.now()
     });
-    // Reward for posting
     await userInstance.mutate(s => ({ ...s, reputation: s.reputation + 1 }));
     return ok(c, post);
   });
-  // WALLET
+  // WALLET & GOVERNANCE
   app.get('/api/wallet/me', async (c) => {
     const authHeader = c.req.header('Authorization');
     if (!authHeader) return bad(c, 'Unauthorized');
     const userId = authHeader.replace('mock-token-', '');
     const wallet = await WalletEntity.getByUserId(c.env, userId);
     return ok(c, wallet);
+  });
+  app.post('/api/wallet/transfer', async (c) => {
+    const authHeader = c.req.header('Authorization');
+    if (!authHeader) return bad(c, 'Unauthorized');
+    const userId = authHeader.replace('mock-token-', '');
+    const { recipientId, amount, category, description, relatedEntityId } = await c.req.json();
+    if (!recipientId || !amount || amount <= 0) return bad(c, 'Invalid transfer parameters');
+    if (userId === recipientId) return bad(c, 'Cannot transfer to yourself');
+    const senderWallet = new WalletEntity(c.env, `wallet:${userId}`);
+    const recipientWallet = new WalletEntity(c.env, `wallet:${recipientId}`);
+    const sState = await senderWallet.getState();
+    if (sState.balance < amount) return bad(c, 'Insufficient balance');
+    // Atomic-ish update using the mutate helper
+    await senderWallet.addTransaction({
+      amount,
+      type: 'debit',
+      category: category || 'transfer',
+      description: description || `Transfer to ${recipientId}`,
+      relatedEntityId
+    });
+    await recipientWallet.addTransaction({
+      amount,
+      type: 'credit',
+      category: category || 'transfer',
+      description: description || `Transfer from ${userId}`,
+      relatedEntityId
+    });
+    // Reputation bonus for first transfer of the day
+    const userInstance = new UserEntity(c.env, userId);
+    const today = new Date().setHours(0,0,0,0);
+    const hasToday = sState.history.some(tx => tx.timestamp > today && tx.category === 'tip');
+    if (!hasToday && category === 'tip') {
+      await userInstance.mutate(s => ({ ...s, reputation: s.reputation + 2 }));
+    }
+    return ok(c, { success: true });
+  });
+  app.get('/api/wallet/history', async (c) => {
+    const authHeader = c.req.header('Authorization');
+    if (!authHeader) return bad(c, 'Unauthorized');
+    const userId = authHeader.replace('mock-token-', '');
+    const wallet = await WalletEntity.getByUserId(c.env, userId);
+    return ok(c, wallet.history);
   });
 }

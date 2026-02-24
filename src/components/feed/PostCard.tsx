@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { Heart, MessageSquare, Share2, Award, MoreHorizontal, Coins } from 'lucide-react';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
@@ -7,11 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { Post } from '@shared/types';
 import { cn } from '@/lib/utils';
+import { TipDialog } from '@/components/wallet/TipDialog';
 interface PostCardProps {
   post: Post;
   className?: string;
 }
 export function PostCard({ post, className }: PostCardProps) {
+  const [tipOpen, setTipOpen] = useState(false);
   return (
     <Card className={cn("overflow-hidden hover:border-primary/30 transition-all duration-300", className)}>
       <CardHeader className="p-4 flex flex-row items-start justify-between space-y-0">
@@ -54,7 +56,12 @@ export function PostCard({ post, className }: PostCardProps) {
             <MessageSquare className="h-4 w-4" />
             <span className="text-xs font-medium">{post.commentsCount}</span>
           </Button>
-          <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-muted-foreground hover:text-emerald-500 hover:bg-emerald-50">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-8 gap-1.5 text-muted-foreground hover:text-emerald-500 hover:bg-emerald-50"
+            onClick={() => setTipOpen(true)}
+          >
             <Coins className="h-4 w-4" />
             <span className="text-xs font-medium">Tip</span>
           </Button>
@@ -71,6 +78,11 @@ export function PostCard({ post, className }: PostCardProps) {
           </Button>
         </div>
       </CardFooter>
+      <TipDialog 
+        post={post} 
+        open={tipOpen} 
+        onOpenChange={setTipOpen} 
+      />
     </Card>
   );
 }

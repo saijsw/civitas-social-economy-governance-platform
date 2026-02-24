@@ -1,8 +1,11 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { 
-  SidebarProvider, 
-  SidebarInset, 
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api-client";
+import type { Wallet } from "@shared/types";
+import {
+  SidebarProvider,
+  SidebarInset,
   SidebarTrigger,
   Sidebar,
   SidebarContent,
@@ -12,19 +15,21 @@ import {
   SidebarMenuButton,
   SidebarFooter
 } from "@/components/ui/sidebar";
-import { 
-  Home, 
-  Wallet as WalletIcon, 
-  Users, 
-  Settings, 
-  LogOut, 
+import {
+  Home,
+  Wallet as WalletIcon,
+  Users,
+  Settings,
+  LogOut,
   Bell,
   Search,
-  ChevronRight
+  ChevronRight,
+  Coins
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 const NAV_ITEMS = [
   { label: "Dashboard", icon: Home, href: "/app" },
   { label: "Feed", icon: Search, href: "/app/feed" },
@@ -34,6 +39,15 @@ const NAV_ITEMS = [
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const auth = JSON.parse(localStorage.getItem('civitas_auth') || '{}');
+  const { data: wallet } = useQuery({
+    queryKey: ['wallet'],
+    queryFn: () => api<Wallet>('/api/wallet/me', {
+      headers: { 'Authorization': auth.token }
+    }),
+    enabled: !!auth.token,
+    refetchInterval: 30000 // Refresh balance every 30s
+  });
   const handleLogout = () => {
     localStorage.removeItem('civitas_auth');
     navigate('/');
@@ -54,11 +68,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarMenu>
               {NAV_ITEMS.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton 
-                    asChild 
+                  <SidebarMenuButton
+                    asChild
                     isActive={location.pathname === item.href}
                     tooltip={item.label}
-                    className="h-11"
+                    className="h-11 transition-all hover:translate-x-1"
                   >
                     <Link to={item.href}>
                       <item.icon className="w-5 h-5 mr-3" />
@@ -72,7 +86,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <SidebarFooter className="p-4 border-t border-border/50">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild className="h-11">
+                <SidebarMenuButton asChild className="h-11 transition-all hover:translate-x-1">
                   <Link to="/app/settings">
                     <Settings className="w-5 h-5 mr-3" />
                     <span className="font-medium">Settings</span>
@@ -80,7 +94,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton onClick={handleLogout} className="h-11 text-destructive hover:text-destructive hover:bg-destructive/10">
+                <SidebarMenuButton onClick={handleLogout} className="h-11 text-destructive hover:text-destructive hover:bg-destructive/10 transition-all hover:translate-x-1">
                   <LogOut className="w-5 h-5 mr-3" />
                   <span className="font-medium">Logout</span>
                 </SidebarMenuButton>
@@ -100,12 +114,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </nav>
             </div>
             <div className="flex items-center gap-3">
+              <Badge variant="outline" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border-primary/20 bg-primary/5 font-bold text-primary">
+                <Coins className="w-3.5 h-3.5" />
+                {wallet?.balance ?? '...'} CIV
+              </Badge>
               <Button variant="ghost" size="icon" className="relative text-muted-foreground hover:text-foreground">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full border-2 border-background" />
               </Button>
               <Avatar className="h-9 w-9 border border-border/50 cursor-pointer hover:opacity-80 transition-opacity">
-                <AvatarImage src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" />
+                <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${auth.user?.name || 'Felix'}`} />
                 <AvatarFallback>JD</AvatarFallback>
               </Avatar>
             </div>

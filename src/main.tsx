@@ -17,6 +17,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { FeedPage } from '@/pages/FeedPage';
 import { CommunitiesPage } from '@/pages/CommunitiesPage';
 import { CommunityHubPage } from '@/pages/CommunityHubPage';
+import { WalletPage } from '@/pages/WalletPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -59,7 +60,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/app/wallet",
-    element: <ProtectedRoute><DashboardPage /></ProtectedRoute>,
+    element: <ProtectedRoute><WalletPage /></ProtectedRoute>,
     errorElement: <RouteErrorBoundary />,
   },
   {

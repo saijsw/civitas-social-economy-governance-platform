@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { ChevronRight, Shield, Globe, Wallet } from 'lucide-react';
+import { ChevronRight, Shield, Zap, Globe, Users, TrendingUp, Wallet } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 export function LandingPage() {
   return (

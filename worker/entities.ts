@@ -1,41 +1,73 @@
-/**
- * Minimal real-world demo: One Durable Object instance per entity (User, ChatBoard), with Indexes for listing.
- */
 import { IndexedEntity } from "./core-utils";
-import type { User, Chat, ChatMessage } from "@shared/types";
-import { MOCK_CHAT_MESSAGES, MOCK_CHATS, MOCK_USERS } from "@shared/mock-data";
-
-// USER ENTITY: one DO instance per user
-export class UserEntity extends IndexedEntity<User> {
+import type { UserProfile, Wallet, Transaction } from "@shared/types";
+export class UserEntity extends IndexedEntity<UserProfile> {
   static readonly entityName = "user";
   static readonly indexName = "users";
-  static readonly initialState: User = { id: "", name: "" };
-  static seedData = MOCK_USERS;
-}
-
-// CHAT BOARD ENTITY: one DO instance per chat board, stores its own messages
-export type ChatBoardState = Chat & { messages: ChatMessage[] };
-
-const SEED_CHAT_BOARDS: ChatBoardState[] = MOCK_CHATS.map(c => ({
-  ...c,
-  messages: MOCK_CHAT_MESSAGES.filter(m => m.chatId === c.id),
-}));
-
-export class ChatBoardEntity extends IndexedEntity<ChatBoardState> {
-  static readonly entityName = "chat";
-  static readonly indexName = "chats";
-  static readonly initialState: ChatBoardState = { id: "", title: "", messages: [] };
-  static seedData = SEED_CHAT_BOARDS;
-
-  async listMessages(): Promise<ChatMessage[]> {
-    const { messages } = await this.getState();
-    return messages;
-  }
-
-  async sendMessage(userId: string, text: string): Promise<ChatMessage> {
-    const msg: ChatMessage = { id: crypto.randomUUID(), chatId: this.id, userId, text, ts: Date.now() };
-    await this.mutate(s => ({ ...s, messages: [...s.messages, msg] }));
-    return msg;
+  static readonly initialState: UserProfile = {
+    id: "",
+    name: "",
+    email: "",
+    reputation: 0,
+    joinedAt: 0
+  };
+  static async findByEmail(env: any, email: string): Promise<UserProfile | null> {
+    const { items } = await this.list(env);
+    return items.find(u => u.email === email) || null;
   }
 }
-
+export interface WalletState extends Wallet {
+  history: Transaction[];
+}
+export class WalletEntity extends IndexedEntity<WalletState> {
+  static readonly entityName = "wallet";
+  static readonly indexName = "wallets";
+  static readonly initialState: WalletState = {
+    id: "",
+    userId: "",
+    balance: 0,
+    currency: "CIV",
+    updatedAt: 0,
+    history: []
+  };
+  static async getByUserId(env: any, userId: string): Promise<WalletState> {
+    const id = `wallet:${userId}`;
+    const entity = new WalletEntity(env, id);
+    let state = await entity.getState();
+    if (!state.id) {
+      state = {
+        ...this.initialState,
+        id,
+        userId,
+        balance: 100, // Welcome bonus
+        updatedAt: Date.now(),
+        history: [{
+          id: crypto.randomUUID(),
+          walletId: id,
+          amount: 100,
+          type: 'credit',
+          category: 'bonus',
+          description: 'Welcome Bonus',
+          timestamp: Date.now()
+        }]
+      };
+      await entity.save(state);
+      // We don't necessarily need to index wallets by ID if we derive the ID from userId
+    }
+    return state;
+  }
+  async addTransaction(tx: Omit<Transaction, 'id' | 'walletId' | 'timestamp'>): Promise<Transaction> {
+    const newTx: Transaction = {
+      ...tx,
+      id: crypto.randomUUID(),
+      walletId: this.id,
+      timestamp: Date.now()
+    };
+    await this.mutate(s => ({
+      ...s,
+      balance: tx.type === 'credit' ? s.balance + tx.amount : s.balance - tx.amount,
+      updatedAt: Date.now(),
+      history: [newTx, ...s.history].slice(0, 50) // Keep last 50
+    }));
+    return newTx;
+  }
+}

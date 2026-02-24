@@ -19,6 +19,7 @@ import { CommunitiesPage } from '@/pages/CommunitiesPage';
 import { CommunityHubPage } from '@/pages/CommunityHubPage';
 import { WalletPage } from '@/pages/WalletPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { SettingsPage } from '@/pages/SettingsPage';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -66,6 +67,7 @@ const router = createBrowserRouter([
   {
     path: "/app/settings",
     element: <ProtectedRoute><div>Settings Not Implemented</div></ProtectedRoute>,
+    element: <ProtectedRoute><SettingsPage /></ProtectedRoute>,
     errorElement: <RouteErrorBoundary />,
   },
 ]);

@@ -179,16 +179,14 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       type: 'debit',
       category: category || 'transfer',
       description: description || `Transfer to ${recipientId}`,
-      relatedEntityId,
-      timestamp: Date.now()
+      relatedEntityId
     });
     await recipientWallet.addTransaction({
       amount,
       type: 'credit',
       category: category || 'transfer',
       description: description || `Transfer from ${userId}`,
-      relatedEntityId,
-      timestamp: Date.now()
+      relatedEntityId
     });
     // Reputation bonus for first transfer of the day
     const userInstance = new UserEntity(c.env, userId);

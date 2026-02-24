@@ -1,8 +1,14 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { UserEntity, WalletEntity } from "./entities";
+import { UserEntity, WalletEntity, CommunityEntity, PostEntity } from "./entities";
 import { ok, bad, notFound } from './core-utils';
+import type { CreatePostRequest } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
+  // SEED
+  app.post('/api/sys/seed', async (c) => {
+    await CommunityEntity.ensureSeed(c.env);
+    return ok(c, { message: 'Seed data initialized' });
+  });
   // AUTH
   app.post('/api/auth/register', async (c) => {
     const { name, email, password } = await c.req.json();
@@ -14,10 +20,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       id: userId,
       name,
       email,
-      reputation: 10, // Starting reputation
+      reputation: 10,
       joinedAt: Date.now()
     });
-    // Initialize wallet
     await WalletEntity.getByUserId(c.env, userId);
     return ok(c, { user, token: `mock-token-${userId}` });
   });
@@ -35,6 +40,60 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const user = new UserEntity(c.env, userId);
     if (!await user.exists()) return notFound(c, 'User not found');
     return ok(c, await user.getState());
+  });
+  // COMMUNITIES
+  app.get('/api/communities', async (c) => {
+    await CommunityEntity.ensureSeed(c.env);
+    const result = await CommunityEntity.list(c.env);
+    return ok(c, result.items);
+  });
+  app.get('/api/communities/:id', async (c) => {
+    const id = c.req.param('id');
+    const comm = new CommunityEntity(c.env, id);
+    if (!await comm.exists()) return notFound(c);
+    return ok(c, await comm.getState());
+  });
+  // POSTS
+  app.get('/api/posts', async (c) => {
+    const communityId = c.req.query('communityId');
+    const { items } = await PostEntity.list(c.env);
+    let filtered = items.sort((a, b) => b.timestamp - a.timestamp);
+    if (communityId) {
+      filtered = filtered.filter(p => p.communityId === communityId);
+    }
+    return ok(c, filtered);
+  });
+  app.post('/api/posts', async (c) => {
+    const authHeader = c.req.header('Authorization');
+    if (!authHeader) return bad(c, 'Unauthorized');
+    const userId = authHeader.replace('mock-token-', '');
+    const body = await c.req.json<CreatePostRequest>();
+    if (!body.content) return bad(c, 'Content is required');
+    const userInstance = new UserEntity(c.env, userId);
+    const user = await userInstance.getState();
+    let communityName = undefined;
+    if (body.communityId) {
+      const comm = new CommunityEntity(c.env, body.communityId);
+      const cState = await comm.getState();
+      communityName = cState.name;
+    }
+    const postId = crypto.randomUUID();
+    const post = await PostEntity.create(c.env, {
+      id: postId,
+      authorId: userId,
+      authorName: user.name,
+      authorAvatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`,
+      communityId: body.communityId,
+      communityName,
+      content: body.content,
+      reputationEarned: 0,
+      likes: 0,
+      commentsCount: 0,
+      timestamp: Date.now()
+    });
+    // Reward for posting
+    await userInstance.mutate(s => ({ ...s, reputation: s.reputation + 1 }));
+    return ok(c, post);
   });
   // WALLET
   app.get('/api/wallet/me', async (c) => {

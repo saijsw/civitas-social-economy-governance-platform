@@ -12,6 +12,42 @@ export interface UserProfile {
   bio?: string;
   joinedAt: number;
 }
+export interface Community {
+  id: string;
+  name: string;
+  description: string;
+  avatarUrl?: string;
+  bannerColor?: string;
+  memberCount: number;
+  reputationRequired: number;
+  treasuryBalance: number;
+  createdAt: number;
+}
+export interface Post {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar?: string;
+  communityId?: string;
+  communityName?: string;
+  content: string;
+  reputationEarned: number;
+  likes: number;
+  commentsCount: number;
+  timestamp: number;
+}
+export interface Comment {
+  id: string;
+  postId: string;
+  authorId: string;
+  authorName: string;
+  content: string;
+  timestamp: number;
+}
+export interface CreatePostRequest {
+  content: string;
+  communityId?: string;
+}
 export interface Wallet {
   id: string;
   userId: string;
@@ -27,13 +63,12 @@ export interface Transaction {
   category: 'tip' | 'reward' | 'governance' | 'transfer' | 'bonus';
   description: string;
   timestamp: number;
-  relatedEntityId?: string; // Other user or community
+  relatedEntityId?: string;
 }
 export interface AuthResponse {
   user: UserProfile;
   token: string;
 }
-// Legacy support for template demos
 export interface User {
   id: string;
   name: string;

@@ -6,7 +6,6 @@ import { createRoot } from 'react-dom/client'
 import {
   createBrowserRouter,
   RouterProvider,
-  Navigate
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -15,7 +14,10 @@ import '@/index.css'
 import { LandingPage } from '@/pages/LandingPage';
 import { AuthPage } from '@/pages/AuthPage';
 import { DashboardPage } from '@/pages/DashboardPage';
-import { AppLayout } from '@/components/layout/AppLayout';
+import { FeedPage } from '@/pages/FeedPage';
+import { CommunitiesPage } from '@/pages/CommunitiesPage';
+import { CommunityHubPage } from '@/pages/CommunityHubPage';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -24,11 +26,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const auth = localStorage.getItem('civitas_auth');
-  if (!auth) return <Navigate to="/auth" replace />;
-  return <AppLayout>{children}</AppLayout>;
-};
 const router = createBrowserRouter([
   {
     path: "/",
@@ -46,8 +43,28 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
   },
   {
-    path: "/app/*",
-    element: <ProtectedRoute><div>Not Implemented</div></ProtectedRoute>,
+    path: "/app/feed",
+    element: <ProtectedRoute><FeedPage /></ProtectedRoute>,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/app/communities",
+    element: <ProtectedRoute><CommunitiesPage /></ProtectedRoute>,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/app/communities/:id",
+    element: <ProtectedRoute><CommunityHubPage /></ProtectedRoute>,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/app/wallet",
+    element: <ProtectedRoute><DashboardPage /></ProtectedRoute>,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/app/settings",
+    element: <ProtectedRoute><div>Settings Not Implemented</div></ProtectedRoute>,
     errorElement: <RouteErrorBoundary />,
   },
 ]);

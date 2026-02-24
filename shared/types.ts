@@ -11,6 +11,7 @@ export interface UserProfile {
   avatarUrl?: string;
   bio?: string;
   joinedAt: number;
+  likedPosts?: string[];
 }
 export interface Community {
   id: string;

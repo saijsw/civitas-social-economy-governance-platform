@@ -8,8 +8,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Search, Users, ShieldCheck, Plus } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
+import { X } from 'lucide-react';
 export function CommunitiesPage() {
   const [search, setSearch] = useState('');
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: (formData: {name: string, description: string}) => 
+      api('/api/communities', { 
+        method: 'POST', 
+        body: JSON.stringify(formData) 
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['communities'] });
+      setOpen(false);
+      setName('');
+      setDescription('');
+      toast.success('Community created! +5 REP');
+    }
+  });
   const { data: communities, isLoading } = useQuery({
     queryKey: ['communities'],
     queryFn: () => api<Community[]>('/api/communities')
@@ -26,7 +51,7 @@ export function CommunitiesPage() {
             <h1 className="text-3xl font-bold tracking-tight mb-2">Discover Communities</h1>
             <p className="text-muted-foreground">Find groups that align with your values and interests.</p>
           </div>
-          <Button className="rounded-full gap-2">
+          <Button className="rounded-full gap-2" onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4" /> Create Community
           </Button>
         </header>
@@ -39,6 +64,53 @@ export function CommunitiesPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className='rounded-2xl max-w-md'>
+            <DialogHeader>
+              <DialogTitle>Create New Community</DialogTitle>
+              <DialogDescription>Build a space for value-aligned citizens.</DialogDescription>
+            </DialogHeader>
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                if(!name.trim()) return;
+                createMutation.mutate({name: name.trim(), description: description.trim()});
+              }} 
+              className='space-y-4'
+            >
+              <div className='space-y-2'>
+                <Label>Name</Label>
+                <Input 
+                  placeholder='e.g. Digital Rights' 
+                  value={name} 
+                  onChange={e=>setName(e.target.value)} 
+                />
+              </div>
+              <div className='space-y-2'>
+                <Label>Description</Label>
+                <Textarea 
+                  placeholder='What is this community about...' 
+                  value={description} 
+                  onChange={e=>setDescription(e.target.value)} 
+                />
+              </div>
+              <DialogFooter>
+                <Button type='button' variant='outline' onClick={()=>setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button 
+                  type='submit' 
+                  className='rounded-full' 
+                  disabled={createMutation.isPending || !name.trim()}
+                >
+                  {createMutation.isPending ? 'Creating...' : 'Create'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {isLoading ? (
             Array.from({ length: 6 }).map((_, i) => (

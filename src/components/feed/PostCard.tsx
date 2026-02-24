@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { Heart, MessageSquare, Share2, Award, MoreHorizontal, Coins } from 'lucide-react';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
@@ -8,12 +9,20 @@ import { Badge } from '@/components/ui/badge';
 import type { Post } from '@shared/types';
 import { cn } from '@/lib/utils';
 import { TipDialog } from '@/components/wallet/TipDialog';
+import { api } from '@/lib/api';
 interface PostCardProps {
   post: Post;
   className?: string;
 }
 export function PostCard({ post, className }: PostCardProps) {
   const [tipOpen, setTipOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const likeMutation = useMutation({
+    mutationFn: () => api(`/api/posts/${post.id}/like`, { method: 'POST' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+    }
+  });
   return (
     <Card className={cn("overflow-hidden hover:border-primary/30 transition-all duration-300", className)}>
       <CardHeader className="p-4 flex flex-row items-start justify-between space-y-0">
@@ -48,8 +57,14 @@ export function PostCard({ post, className }: PostCardProps) {
       </CardContent>
       <CardFooter className="px-4 py-3 border-t border-border/40 bg-muted/5 flex items-center justify-between">
         <div className="flex items-center gap-1 sm:gap-4">
-          <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50">
-            <Heart className="h-4 w-4" />
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className={`h-8 gap-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 group hover:scale-105 transition-transform ${likeMutation.isPending ? 'scale-110 animate-pulse' : 'text-red-500'}`}
+            onClick={() => likeMutation.mutate()}
+            disabled={likeMutation.isPending}
+          >
+            <Heart className={`h-4 w-4 ${likeMutation.isPending ? 'scale-110 animate-pulse' : ''}`} />
             <span className="text-xs font-medium">{post.likes}</span>
           </Button>
           <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-muted-foreground hover:text-primary hover:bg-primary/5">

@@ -8,7 +8,8 @@ export class UserEntity extends IndexedEntity<UserProfile> {
     name: "",
     email: "",
     reputation: 0,
-    joinedAt: 0
+    joinedAt: 0,
+    likedPosts: []
   };
   static async findByEmail(env: any, email: string): Promise<UserProfile | null> {
     const { items } = await this.list(env);

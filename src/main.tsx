@@ -11,7 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import '@/index.css'
-import { LandingPage } from '@/pages/LandingPage';
+import { HomePage } from '@/pages/HomePage';
 import { AuthPage } from '@/pages/AuthPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { FeedPage } from '@/pages/FeedPage';
@@ -31,7 +31,7 @@ const queryClient = new QueryClient({
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <LandingPage />,
+    element: <HomePage />,
     errorElement: <RouteErrorBoundary />,
   },
   {
@@ -66,7 +66,6 @@ const router = createBrowserRouter([
   },
   {
     path: "/app/settings",
-    element: <ProtectedRoute><div>Settings Not Implemented</div></ProtectedRoute>,
     element: <ProtectedRoute><SettingsPage /></ProtectedRoute>,
     errorElement: <RouteErrorBoundary />,
   },
